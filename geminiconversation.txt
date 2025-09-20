@@ -1,0 +1,73 @@
+# Project: Local AI-Powered Home Surveillance Assistant
+
+## Overview
+
+This project aims to create a local, natural-language programmable AI assistant for a front-door video stream. The system will be able to analyze video footage and respond to natural language queries about the scene (e.g., "Is there a UPS guy?" or "What's the weather like?"). The solution will be entirely local for privacy, with the exception of sending mobile notifications.
+
+## Hardware Stack
+
+* **AI Processing Server:** Lenovo Slim 7 Pro X
+    * **CPU:** AMD Ryzen (x86_64 architecture)
+    * **GPU:** NVIDIA GeForce RTX 3050 with 4GB VRAM (this is the key component for AI)
+    * **OS:** Windows 11 with Windows Subsystem for Linux (WSL2) and Ubuntu
+* **Home Automation Hub:** Raspberry Pi
+    * **OS:** Home Assistant OS
+    * **Role:** Orchestrator. It will manage the camera feed, trigger automations, and send notifications.
+
+## Software Stack
+
+* **Operating System:** Windows 11 (Host) and Ubuntu (WSL2)
+* **AI Server:** Ollama (running inside the Ubuntu WSL2 instance)
+* **AI Model:** A multi-modal model. The primary candidate is a highly quantized version of **Llama 3 8B** or a dedicated edge-friendly model like **MiniCPM-V**. This will be the "brain" that analyzes the video.
+* **Home Automation Platform:** Home Assistant (running on the Raspberry Pi)
+* **Integration:** The Ollama-Home Assistant custom integration to allow communication between the Raspberry Pi and the Dell XPS.
+
+## Technical Gist
+
+### Phase 1: AI Server Setup on the Lenovo Slim 7 Pro X
+
+1.  **Windows 11 Setup:** Ensure Windows 11 is fully updated and the latest NVIDIA GeForce drivers are installed.
+2.  **Enable WSL2:**
+    * Open PowerShell as Administrator.
+    * Run `wsl --install` to enable WSL and install Ubuntu.
+3.  **Install Ollama:**
+    * Open the Ubuntu terminal in WSL.
+    * Install Ollama by running: `curl -fsSL https://ollama.com/install.sh | sh`
+4.  **Configure Ollama for Network Access:**
+    * Ollama must be accessible from the Raspberry Pi.
+    * Edit the Ollama service file to listen on all network interfaces.
+    * In the Ubuntu terminal, run `sudo systemctl edit ollama.service` and add the line `Environment="OLLAMA_HOST=0.0.0.0"`.
+    * Restart the service: `sudo systemctl daemon-reload && sudo systemctl restart ollama`.
+5.  **Download AI Model:**
+    * Pull the chosen multi-modal model. For example, `ollama pull llava:7b-v1.6-fp16` (check for a suitable quantized version that fits in 4GB VRAM).
+
+### Phase 2: Orchestration with Home Assistant on the Raspberry Pi
+
+1.  **Install Home Assistant:** (Already done)
+2.  **Install Ollama Integration:**
+    * In Home Assistant, navigate to HACS (Home Assistant Community Store) and install the **Ollama** custom integration.
+3.  **Configure the Integration:**
+    * Add the integration in Home Assistant.
+    * Set the Ollama server URL to the IP address of the Lenovo Slim 7 Pro X (e.g., `http://192.168.1.10:11434`).
+    * Specify the multi-modal model you downloaded (e.g., `llava:7b`).
+
+### Phase 3: Automation Logic
+
+1.  **Camera Setup:** Ensure the front door camera is integrated into Home Assistant (e.g., using the RTSP protocol).
+2.  **Create Automation:**
+    * **Trigger:** A motion event from the camera entity (e.g., `binary_sensor.front_door_motion`).
+    * **Action:**
+        * Take a camera snapshot and store it locally on the Raspberry Pi.
+        * Use the `ollama.generate` service to send the image and a natural language prompt to the AI server.
+        * The prompt could be a dynamic template like: `What is happening in this image? Is there a UPS guy, a dog, or is it raining?`.
+    * **Receive and Process Response:**
+        * The Ollama service will return the text response.
+        * Use a template in Home Assistant to check for keywords in the response (`response | lower | regex_search('ups|delivery|dog|rain')`).
+        * If a keyword is matched, trigger a notification to the user's phone with the response and the camera image.
+
+### Code Snippets and API Details
+
+* **Ollama API:** The `generate` API endpoint is a good starting point. It accepts a `model` and a `prompt`, which can include a list of base64-encoded images. The Home Assistant integration will handle the API call.
+* **Home Assistant Automation (YAML):** The final automation will be a YAML file that orchestrates the above steps.
+    * The `service: ollama.generate` call is the key to connecting the camera feed and the AI model.
+    * Template sensors can be used to extract specific information from the model's text output.
