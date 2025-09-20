@@ -1,0 +1,43 @@
+# Ignore Python cache and environment files
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+venv/
+.env
+
+# Ignore model weights and large files
+*.pt
+*.pth
+*.ckpt
+*.onnx
+*.h5
+*.tflite
+*.bin
+*.safetensors
+models/
+
+# Ignore logs and outputs
+*.log
+*.out
+logs/
+output/
+
+# Ignore system files
+.DS_Store
+Thumbs.db
+
+# Ignore Jupyter Notebook checkpoints
+.ipynb_checkpoints/
+
+# Ignore ollama model cache
+ollama/
+ollama-models/
+
+# Ignore Home Assistant config backups
+home-assistant-backups/
+
+# Ignore miscellaneous
+*.swp
+*.bak
+*.tmp
